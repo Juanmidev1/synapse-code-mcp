@@ -9,7 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/Juanmidev1/synapse-code-mcp/compare/v0.5.6...HEAD
+[Unreleased]: https://github.com/Juanmidev1/synapse-code-mcp/compare/v0.6.0...HEAD
+
+---
+
+## [0.6.0] — 2026-07-16
+
+### Added
+
+- **Top-level `export const`/`let`/`var` are now indexed** — `get_project_index` and `get_semantic_context`'s `outline_only` mode previously never extracted top-level variable declarations, neither via `ts-morph` nor the regex fallback, so exported constants, config objects, and schema definitions (very common in real TypeScript code) were invisible to the symbol index. Non-exported top-level variables follow the same `include_non_exported` filtering as functions/classes. Destructuring declarations (`export const { a, b } = obj`) are intentionally skipped rather than indexed as a binding-pattern name.
+
+[0.6.0]: https://github.com/Juanmidev1/synapse-code-mcp/compare/v0.5.6...v0.6.0
 
 ---
 

@@ -86,4 +86,40 @@ describe('Integration: get_project_index', () => {
       fs.rmSync(emptyDir, { recursive: true, force: true });
     }
   });
+
+  it('renders a top-level export const standalone, not nested under a preceding interface', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'synapse-index-vars-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, 'sample.ts'),
+        `
+export interface Config {
+  timeout: number;
+}
+
+export const DEFAULT_TIMEOUT: number = 30;
+`.trim(),
+      );
+      const tmpConfig = loadConfig({ root: tmpDir });
+      const result = await handleGetProjectIndex({ include_non_exported: true }, tmpConfig);
+
+      expect(result).toContain('DEFAULT_TIMEOUT: number');
+
+      // Top-level variables are extracted before interfaces/classes, so
+      // DEFAULT_TIMEOUT must render standalone, ahead of the Config block.
+      const timeoutIdx = result.indexOf('DEFAULT_TIMEOUT');
+      const configIdx = result.indexOf('Config (interface)');
+      expect(timeoutIdx).toBeGreaterThanOrEqual(0);
+      expect(timeoutIdx).toBeLessThan(configIdx);
+
+      // Config's own member block must contain only its own property (timeout),
+      // not the unrelated top-level const glued on as a false member.
+      const afterConfig = result.split('Config (interface)')[1] ?? '';
+      const memberLines = afterConfig.split('\n').filter((l) => /^\s{4}\S/.test(l));
+      expect(memberLines).toHaveLength(1);
+      expect(memberLines[0]).toContain('timeout');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

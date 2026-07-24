@@ -21,7 +21,7 @@ function extractTsOutline(absPath: string, relativePath: string, root: string): 
   if (!tsMorph) {
     return extractGenericOutline(absPath, relativePath, 'typescript');
   }
-  const { Project } = tsMorph;
+  const { Project, Node } = tsMorph;
 
   try {
     const tsConfigPath = findTsConfig(root);
@@ -31,6 +31,23 @@ function extractTsOutline(absPath: string, relativePath: string, root: string): 
 
     const sourceFile = project.addSourceFileAtPath(absPath);
     const symbols: SymbolSignature[] = [];
+
+    // Inserted first so top-level variables always precede any class/interface
+    // entry below — the formatters in get-project-index.ts/get-semantic-context.ts
+    // greedily attach any 'variable'/'method' symbols immediately following a
+    // class/interface as that block's members, so a variable pushed *after* one
+    // would be silently mis-attributed as a false member.
+    for (const stmt of sourceFile.getVariableStatements()) {
+      const isExported = stmt.isExported();
+      for (const decl of stmt.getDeclarations()) {
+        const nameNode = decl.getNameNode();
+        if (!Node.isIdentifier(nameNode)) continue; // skip destructuring patterns
+        const name = nameNode.getText();
+        const typeNode = decl.getTypeNode();
+        const signature = typeNode ? `${name}: ${typeNode.getText()}` : name;
+        symbols.push({ kind: 'variable', name, signature, exported: isExported });
+      }
+    }
 
     for (const fn of sourceFile.getFunctions()) {
       const name = fn.getName();
@@ -109,8 +126,10 @@ const GENERIC_PATTERNS: Array<{ regex: RegExp; kind: SymbolSignature['kind']; ex
   { regex: /^export\s+interface\s+(\w+)/, kind: 'interface', exported: true },
   { regex: /^export\s+type\s+(\w+)/, kind: 'type', exported: true },
   { regex: /^export\s+enum\s+(\w+)/, kind: 'enum', exported: true },
+  { regex: /^export\s+(?:const|let|var)\s+(\w+)/, kind: 'variable', exported: true },
   { regex: /^(?:async\s+)?function\s+(\w+)\s*\(([^)]*)\)/, kind: 'function', exported: false },
   { regex: /^class\s+(\w+)/, kind: 'class', exported: false },
+  { regex: /^(?:const|let|var)\s+(\w+)/, kind: 'variable', exported: false },
   // Python
   { regex: /^def\s+(\w+)\s*\(([^)]*)\)/, kind: 'function', exported: false },
   // Go
