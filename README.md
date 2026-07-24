@@ -11,7 +11,7 @@
 [![CI](https://github.com/Juanmidev1/synapse-code-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Juanmidev1/synapse-code-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node ≥ 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org)
-[![Tests: 293](https://img.shields.io/badge/tests-293%20passing-brightgreen)](#development)
+[![Tests: 301](https://img.shields.io/badge/tests-301%20passing-brightgreen)](#development)
 
 > A structural code context server that connects your local repository to AI assistants via the [Model Context Protocol](https://modelcontextprotocol.io).
 
@@ -57,7 +57,7 @@ If you need natural-language semantic search across millions of lines in many la
 ## Tools
 
 ### `get_project_index`
-Returns a compressed semantic map of the entire project: all exported functions, classes, interfaces, and types with their signatures — no bodies. The right first call when exploring an unfamiliar codebase.
+Returns a compressed semantic map of the entire project: all exported functions, classes, interfaces, types, enums, and top-level constants with their signatures — no bodies. The right first call when exploring an unfamiliar codebase.
 
 ```
 # Project Index: my-app (47 files, 312 symbols)

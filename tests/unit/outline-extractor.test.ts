@@ -9,6 +9,7 @@ import { extractOutline } from '../../src/core/analysis/outline-extractor.js';
 let tmpDir: string;
 let tsFile: string;
 let nonTsFile: string;
+let genericVarsFile: string;
 
 beforeAll(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'synapse-outline-'));
@@ -18,6 +19,11 @@ beforeAll(() => {
   fs.writeFileSync(
     tsFile,
     `
+export const MAX_RETRIES: number = 3;
+export let counter = 0;
+const internalConst = 'secret';
+export const { a, b } = { a: 1, b: 2 };
+
 export interface User {
   id: number;
   name: string;
@@ -71,6 +77,16 @@ export class Formatter {
 }
 
 function internalUtil() {}
+`.trim(),
+  );
+
+  // Generic-fallback fixture for top-level variable extraction (regex path)
+  genericVarsFile = path.join(tmpDir, 'consts.js');
+  fs.writeFileSync(
+    genericVarsFile,
+    `
+export const FOO = 1;
+const bar = 2;
 `.trim(),
   );
 });
@@ -151,6 +167,46 @@ describe('extractOutline — TypeScript', () => {
     expect(staticCreate?.signature).toContain('static');
   });
 
+  it('extracts a top-level exported const with its type annotation', () => {
+    const outline = extractOutline(tsFile, tmpDir);
+    const maxRetries = outline.symbols.find((s) => s.name === 'MAX_RETRIES');
+    expect(maxRetries).toBeDefined();
+    expect(maxRetries?.kind).toBe('variable');
+    expect(maxRetries?.exported).toBe(true);
+    expect(maxRetries?.signature).toBe('MAX_RETRIES: number');
+  });
+
+  it('extracts a top-level exported let without a type annotation', () => {
+    const outline = extractOutline(tsFile, tmpDir);
+    const counter = outline.symbols.find((s) => s.name === 'counter');
+    expect(counter).toBeDefined();
+    expect(counter?.exported).toBe(true);
+    expect(counter?.signature).toBe('counter');
+  });
+
+  it('marks a non-exported top-level const as not exported', () => {
+    const outline = extractOutline(tsFile, tmpDir);
+    const internalConst = outline.symbols.find((s) => s.name === 'internalConst');
+    expect(internalConst).toBeDefined();
+    expect(internalConst?.exported).toBe(false);
+  });
+
+  it('skips destructuring declarations instead of indexing the binding pattern', () => {
+    const outline = extractOutline(tsFile, tmpDir);
+    expect(outline.symbols.find((s) => s.name === 'a')).toBeUndefined();
+    expect(outline.symbols.find((s) => s.name === 'b')).toBeUndefined();
+  });
+
+  it('places top-level variables before any class/interface symbol (formatter-safety ordering)', () => {
+    const outline = extractOutline(tsFile, tmpDir);
+    const firstClassOrInterfaceIndex = outline.symbols.findIndex(
+      (s) => s.kind === 'class' || s.kind === 'interface',
+    );
+    const topLevelVarIndex = outline.symbols.findIndex((s) => s.name === 'MAX_RETRIES');
+    expect(topLevelVarIndex).toBeGreaterThanOrEqual(0);
+    expect(topLevelVarIndex).toBeLessThan(firstClassOrInterfaceIndex);
+  });
+
   it('returns typescript as language', () => {
     const outline = extractOutline(tsFile, tmpDir);
     expect(outline.language).toBe('typescript');
@@ -186,6 +242,21 @@ describe('extractOutline — generic (JS)', () => {
     const outline = extractOutline(nonTsFile, tmpDir);
     const util = outline.symbols.find((s) => s.name === 'internalUtil');
     expect(util?.exported).toBe(false);
+  });
+
+  it('extracts a top-level exported const via regex', () => {
+    const outline = extractOutline(genericVarsFile, tmpDir);
+    const foo = outline.symbols.find((s) => s.name === 'FOO');
+    expect(foo).toBeDefined();
+    expect(foo?.kind).toBe('variable');
+    expect(foo?.exported).toBe(true);
+  });
+
+  it('extracts a non-exported top-level const via regex', () => {
+    const outline = extractOutline(genericVarsFile, tmpDir);
+    const bar = outline.symbols.find((s) => s.name === 'bar');
+    expect(bar).toBeDefined();
+    expect(bar?.exported).toBe(false);
   });
 });
 
