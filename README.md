@@ -11,7 +11,7 @@
 [![CI](https://github.com/Juanmidev1/synapse-code-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Juanmidev1/synapse-code-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node ≥ 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org)
-[![Tests: 301](https://img.shields.io/badge/tests-301%20passing-brightgreen)](#development)
+[![Tests: 309](https://img.shields.io/badge/tests-309%20passing-brightgreen)](#development)
 
 > A structural code context server that connects your local repository to AI assistants via the [Model Context Protocol](https://modelcontextprotocol.io).
 
@@ -145,16 +145,16 @@ Fast text or regex search across the project, returning matches with file paths 
 
 ## Language support
 
-Synapse uses [ts-morph](https://ts-morph.com) (TypeScript compiler API) for deep analysis of TypeScript and JavaScript. For other languages, it applies regex-based extraction of function and class names.
+Synapse uses [ts-morph](https://ts-morph.com) (TypeScript compiler API) for deep analysis of TypeScript and JavaScript, and the [tree-sitter](https://tree-sitter.github.io/tree-sitter/) Python grammar (bundled as WASM) for Python. For other languages, it applies regex-based extraction of function and class names.
 
-| Feature | TypeScript / JS | Python · Go · Rust | Other |
-|---|---|---|---|
-| `get_project_tree` | ✓ | ✓ | ✓ |
-| `search_codebase` | ✓ | ✓ | ✓ |
-| `get_semantic_context` — full source | ✓ | ✓ | ✓ |
-| `get_semantic_context` — dependency graph | ✓ | — | — |
-| `get_semantic_context outline_only` | ✓ full signatures | ✓ names only | — |
-| `get_project_index` | ✓ full signatures | ✓ names only | — |
+| Feature | TypeScript / JS | Python | Go · Rust | Other |
+|---|---|---|---|---|
+| `get_project_tree` | ✓ | ✓ | ✓ | ✓ |
+| `search_codebase` | ✓ | ✓ | ✓ | ✓ |
+| `get_semantic_context` — full source | ✓ | ✓ | ✓ | ✓ |
+| `get_semantic_context` — dependency graph | ✓ | — | — | — |
+| `get_semantic_context outline_only` | ✓ full signatures | ✓ full signatures | ✓ names only | — |
+| `get_project_index` | ✓ full signatures | ✓ full signatures | ✓ names only | — |
 
 Dependency graph traversal (following `import`/`require` chains) is TypeScript/JavaScript only. For all other languages, Synapse still reads and searches files normally — it just won't walk the import graph.
 
@@ -390,7 +390,8 @@ src/
   core/
     fs/                 File tree building, file reading, ignore resolution
     search/             ripgrep adapter + pure-Node fallback
-    analysis/           Dependency graph (ts-morph), outline extractor, project indexer, index cache
+    analysis/           Dependency graph (ts-morph), outline extractors (ts-morph + tree-sitter Python), project indexer, index cache
+      wasm/             Bundled tree-sitter Python grammar
     git/                Git adapter (diff, changed files)
   config/               Config loading and Zod validation
   types/                Shared TypeScript interfaces

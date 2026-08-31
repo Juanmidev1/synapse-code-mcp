@@ -3,6 +3,7 @@ import { SynapseConfig } from '../types/config.js';
 import { FileOutline } from '../types/context.js';
 import { resolveAndValidate, assertExists } from '../utils/path-utils.js';
 import { analyze } from '../core/analysis/dependency-analyzer.js';
+import { ensurePythonParser } from '../core/analysis/python-outline.js';
 
 export const GetSemanticContextSchema = z.object({
   file_path: z.string().describe('Path to the file to analyze (relative to project root).'),
@@ -29,13 +30,14 @@ export const GetSemanticContextSchema = z.object({
 
 export type GetSemanticContextInput = z.infer<typeof GetSemanticContextSchema>;
 
-// eslint-disable-next-line @typescript-eslint/require-await
 export async function handleGetSemanticContext(
   input: GetSemanticContextInput,
   config: SynapseConfig,
 ): Promise<string> {
   const absPath = resolveAndValidate(config.root, input.file_path);
   assertExists(absPath);
+
+  await ensurePythonParser();
 
   const depth = input.depth ?? config.maxDependencyDepth;
   const outlineOnly = input.outline_only ?? false;

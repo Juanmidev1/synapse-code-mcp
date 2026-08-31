@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { FileOutline, SymbolSignature } from '../../types/context.js';
 import { findTsConfig } from './ts-project-utils.js';
 import { loadTsMorph } from './ts-morph-loader.js';
+import { extractPythonOutline } from './python-outline.js';
 import { toRelative, detectLanguage } from '../../utils/path-utils.js';
 
 export function extractOutline(absPath: string, root: string): FileOutline {
@@ -12,6 +13,13 @@ export function extractOutline(absPath: string, root: string): FileOutline {
 
   if (ext === '.ts' || ext === '.tsx') {
     return extractTsOutline(absPath, relativePath, root);
+  }
+  if (ext === '.py') {
+    // Rich output needs the caller to have awaited ensurePythonParser()
+    // (buildProjectIndex / handleGetSemanticContext do); otherwise the parser is
+    // not ready and this silently degrades to the regex extractor below.
+    const outline = extractPythonOutline(absPath, relativePath);
+    return outline.symbols.length ? outline : extractGenericOutline(absPath, relativePath, language);
   }
   return extractGenericOutline(absPath, relativePath, language);
 }
