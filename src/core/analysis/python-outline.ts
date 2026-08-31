@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { Parser, Language, type Node } from 'web-tree-sitter';
+import { Parser, Language, type Node, type Tree } from 'web-tree-sitter';
 import { FileOutline, SymbolSignature } from '../../types/context.js';
 
 const WASM_PATH = fileURLToPath(new URL('./wasm/tree-sitter-python.wasm', import.meta.url));
@@ -29,35 +29,42 @@ export function extractPythonOutline(absPath: string, relativePath: string): Fil
   const empty: FileOutline = { relativePath, language: 'python', symbols: [] };
   if (!parser) return empty;
 
+  let tree: Tree | null = null;
   try {
-    const source = fs.readFileSync(absPath, 'utf-8');
-    const tree = parser.parse(source);
+    tree = parser.parse(fs.readFileSync(absPath, 'utf-8'));
     if (!tree) return empty;
-
-    const symbols: SymbolSignature[] = [];
-    const classNodes: Node[] = [];
-
-    // Module-level variables and functions first, classes (with their methods)
-    // last: the markdown formatters greedily attach trailing symbols to the
-    // preceding class, so anything emitted after a class is mis-attributed.
-    for (const node of tree.rootNode.namedChildren) {
-      if (!node) continue;
-      const variable = moduleVariable(node);
-      if (variable) symbols.push(variable);
-
-      const fn = unwrapDefinition(node, 'function_definition');
-      if (fn) symbols.push(functionSymbol(node, fn, 'function'));
-
-      const cls = unwrapDefinition(node, 'class_definition');
-      if (cls) classNodes.push(cls);
-    }
-
-    for (const cls of classNodes) appendClass(cls, symbols);
-
-    return { relativePath, language: 'python', symbols: symbols.filter((s) => s.name) };
+    const symbols = collectSymbols(tree.rootNode).filter((s) => s.name);
+    return { relativePath, language: 'python', symbols };
   } catch {
     return empty;
+  } finally {
+    // web-tree-sitter allocates the syntax tree in WASM memory that the JS GC
+    // cannot reclaim; every node's text is already copied into strings above.
+    tree?.delete();
   }
+}
+
+function collectSymbols(root: Node): SymbolSignature[] {
+  const symbols: SymbolSignature[] = [];
+  const classNodes: Node[] = [];
+
+  // Module-level variables and functions first, classes (with their methods)
+  // last: the markdown formatters greedily attach trailing symbols to the
+  // preceding class, so anything emitted after a class is mis-attributed.
+  for (const node of root.namedChildren) {
+    if (!node) continue;
+    const variable = moduleVariable(node);
+    if (variable) symbols.push(variable);
+
+    const fn = unwrapDefinition(node, 'function_definition');
+    if (fn) symbols.push(functionSymbol(node, fn, 'function'));
+
+    const cls = unwrapDefinition(node, 'class_definition');
+    if (cls) classNodes.push(cls);
+  }
+
+  for (const cls of classNodes) appendClass(cls, symbols);
+  return symbols;
 }
 
 // Returns the target definition node, looking through a `decorated_definition`

@@ -15,6 +15,9 @@ export function extractOutline(absPath: string, root: string): FileOutline {
     return extractTsOutline(absPath, relativePath, root);
   }
   if (ext === '.py') {
+    // Rich output needs the caller to have awaited ensurePythonParser()
+    // (buildProjectIndex / handleGetSemanticContext do); otherwise the parser is
+    // not ready and this silently degrades to the regex extractor below.
     const outline = extractPythonOutline(absPath, relativePath);
     return outline.symbols.length ? outline : extractGenericOutline(absPath, relativePath, language);
   }
