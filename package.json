@@ -1,14 +1,14 @@
 {
   "name": "synapse-code-mcp",
-  "version": "0.6.0",
-  "description": "MCP server for code intelligence — semantic context, dependency graphs, and compressed symbol indexes for TypeScript/JavaScript, plus git-aware diffs and fast search. Zero external dependencies: no vector database, no embedding API, fully local.",
+  "version": "0.6.1",
+  "description": "MCP server for code intelligence — semantic context, dependency graphs, and compressed symbol indexes for TypeScript/JavaScript and Python, plus git-aware diffs and fast search. Zero external dependencies: no vector database, no embedding API, fully local.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
     "synapse-code-mcp": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-python-wasm.mjs",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "test": "vitest run",
@@ -48,6 +48,7 @@
     "ignore": "^6.0.2",
     "pino": "^9.5.0",
     "ts-morph": "^23.0.0",
+    "web-tree-sitter": "^0.25.10",
     "zod": "^3.23.8"
   },
   "devDependencies": {
@@ -56,6 +57,7 @@
     "@typescript-eslint/parser": "^7.18.0",
     "eslint": "^8.57.0",
     "prettier": "^3.3.3",
+    "tree-sitter-python": "^0.23.6",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"

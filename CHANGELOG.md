@@ -9,7 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/Juanmidev1/synapse-code-mcp/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Juanmidev1/synapse-code-mcp/compare/v0.6.1...HEAD
+
+---
+
+## [0.6.1] — 2026-08-31
+
+### Added
+
+- **Python outline via tree-sitter (AST-based)** — `get_project_index` and `get_semantic_context`'s `outline_only` mode previously extracted Python symbols with a single regex (`^def ...`), so class methods were listed as loose top-level functions, decorators / `async` / type hints / return annotations were dropped, and every symbol was marked non-exported (hidden from the default index). Python files are now parsed with the [tree-sitter](https://tree-sitter.github.io/tree-sitter/) Python grammar (bundled as WASM, no native build): full signatures with type hints and return types, `async` and decorator prefixes, methods nested under their class, and PEP 8 visibility (`_name` → non-exported). Falls back to the regex extractor if the grammar fails to load. Dependency-graph traversal for Python is still not supported.
+
+[0.6.1]: https://github.com/Juanmidev1/synapse-code-mcp/compare/v0.6.0...v0.6.1
 
 ---
 

@@ -4,6 +4,7 @@ import { SymbolSignature } from '../../types/context.js';
 import { SynapseConfig } from '../../types/config.js';
 import { toRelative, validateGlobPattern } from '../../utils/path-utils.js';
 import { CacheStore, getCachedOutline, loadCacheStore, pruneAndSave } from './index-cache.js';
+import { ensurePythonParser } from './python-outline.js';
 
 export interface FileIndex {
   relativePath: string;
@@ -48,6 +49,8 @@ export async function buildProjectIndex(
   opts?: { includeNonExported?: boolean; filePattern?: string },
 ): Promise<ProjectIndex> {
   if (opts?.filePattern) validateGlobPattern(root, opts.filePattern);
+
+  await ensurePythonParser();
 
   const globPattern = opts?.filePattern
     ? path.join(root, opts.filePattern).replace(/\\/g, '/')

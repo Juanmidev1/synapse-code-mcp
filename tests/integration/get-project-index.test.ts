@@ -87,6 +87,13 @@ describe('Integration: get_project_index', () => {
     }
   });
 
+  it('indexes Python files with tree-sitter signatures', async () => {
+    const pyConfig = loadConfig({ root: path.resolve('tests/fixtures/python-project') });
+    const result = await handleGetProjectIndex({}, pyConfig);
+    expect(result).toContain('utils.py');
+    expect(result).toMatch(/greet\(name: str\) -> str/);
+  });
+
   it('renders a top-level export const standalone, not nested under a preceding interface', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'synapse-index-vars-'));
     try {
