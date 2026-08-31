@@ -33,4 +33,8 @@ jobs:
       - run: npm run build
 
       - name: Publish to npm
-        run: npm publish --access public
+        # setup-node writes a placeholder _authToken into $NPM_CONFIG_USERCONFIG;
+        # remove it so npm uses OIDC trusted publishing instead of a bogus token.
+        run: |
+          rm -f "$NPM_CONFIG_USERCONFIG"
+          npm publish --access public
